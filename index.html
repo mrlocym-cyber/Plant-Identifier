@@ -3,26 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Live Teachable Machine Camera Classifier</title>
+  <title>Teachable Machine Live Camera</title>
 
-  <!-- TensorFlow.js and Teachable Machine Image library -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #111827;
-      --card-2: #1f2937;
-      --text: #f9fafb;
-      --muted: #9ca3af;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --border: #374151;
-    }
-
     * {
       box-sizing: border-box;
     }
@@ -31,48 +17,40 @@
       margin: 0;
       min-height: 100vh;
       font-family: Arial, Helvetica, sans-serif;
-      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 55%);
-      color: var(--text);
-      display: flex;
-      justify-content: center;
+      background: #0f172a;
+      color: white;
       padding: 16px;
     }
 
-    .app {
-      width: 100%;
+    .container {
       max-width: 720px;
-    }
-
-    .card {
-      background: rgba(17, 24, 39, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      margin: 0 auto;
+      background: #111827;
+      border: 1px solid #374151;
+      border-radius: 18px;
+      padding: 16px;
     }
 
     h1 {
       margin: 0 0 8px;
-      font-size: 24px;
-      line-height: 1.2;
       text-align: center;
+      font-size: 24px;
     }
 
-    .subtitle {
-      margin: 0 0 16px;
-      color: var(--muted);
-      font-size: 14px;
+    p {
+      color: #9ca3af;
       text-align: center;
       line-height: 1.5;
+      margin-top: 0;
     }
 
-    .video-wrap {
+    .video-box {
       position: relative;
       width: 100%;
+      background: black;
+      border-radius: 16px;
       overflow: hidden;
-      border-radius: 18px;
-      background: #000;
-      border: 1px solid var(--border);
+      border: 1px solid #374151;
       aspect-ratio: 4 / 3;
     }
 
@@ -81,23 +59,21 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      background: #000;
+      background: black;
     }
 
     .badge {
       position: absolute;
-      left: 12px;
-      top: 12px;
+      left: 10px;
+      top: 10px;
+      background: rgba(0, 0, 0, 0.65);
+      color: white;
       padding: 6px 10px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.18);
       font-size: 12px;
-      color: #fff;
-      backdrop-filter: blur(8px);
     }
 
-    .controls {
+    .buttons {
       display: grid;
       grid-template-columns: 1fr;
       gap: 10px;
@@ -105,26 +81,20 @@
     }
 
     @media (min-width: 560px) {
-      .controls {
+      .buttons {
         grid-template-columns: 1fr 1fr;
       }
     }
 
     button {
-      appearance: none;
-      border: 0;
+      border: none;
       border-radius: 14px;
-      padding: 13px 14px;
+      padding: 14px;
       font-size: 16px;
-      font-weight: 700;
-      color: #fff;
-      background: var(--primary);
+      font-weight: bold;
+      color: white;
+      background: #2563eb;
       cursor: pointer;
-      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
-    }
-
-    button:hover {
-      background: var(--primary-dark);
     }
 
     button:active {
@@ -132,444 +102,352 @@
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
     .secondary {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-    }
-
-    .secondary:hover {
       background: #374151;
     }
 
     .danger {
-      background: var(--danger);
-    }
-
-    .danger:hover {
-      background: #b91c1c;
+      background: #dc2626;
     }
 
     .status {
-      margin-top: 12px;
-      min-height: 22px;
-      color: var(--muted);
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #1f2937;
+      color: #d1d5db;
       font-size: 14px;
       line-height: 1.5;
-      text-align: center;
       white-space: pre-wrap;
     }
 
     .results {
-      margin-top: 16px;
+      margin-top: 14px;
       display: grid;
       gap: 10px;
     }
 
-    .result-row {
-      background: rgba(31, 41, 55, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+    .result {
       padding: 12px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 14px;
     }
 
-    .result-top {
+    .result-head {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      align-items: center;
       margin-bottom: 8px;
+      font-weight: bold;
     }
 
-    .label {
-      font-weight: 700;
-      font-size: 16px;
+    .class-name {
       overflow-wrap: anywhere;
     }
 
     .percent {
-      color: var(--muted);
-      font-weight: 700;
       white-space: nowrap;
+      color: #d1d5db;
     }
 
-    .bar-outer {
+    .bar-bg {
       width: 100%;
       height: 12px;
+      background: #030712;
       border-radius: 999px;
       overflow: hidden;
-      background: #0b1220;
-      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .bar-inner {
+    .bar {
       height: 100%;
       width: 0%;
+      background: linear-gradient(90deg, #22c55e, #3b82f6);
       border-radius: 999px;
-      background: linear-gradient(90deg, #22c55e, #2563eb);
-      transition: width 0.15s ease;
+      transition: width 0.15s;
     }
 
-    .note {
-      margin-top: 16px;
-      color: var(--muted);
+    .help {
+      margin-top: 14px;
+      color: #9ca3af;
       font-size: 13px;
-      line-height: 1.55;
-      background: rgba(31, 41, 55, 0.55);
-      border: 1px solid var(--border);
-      padding: 12px;
-      border-radius: 14px;
+      line-height: 1.5;
     }
 
-    .hidden {
-      display: none;
+    code {
+      color: #93c5fd;
     }
   </style>
 </head>
 
 <body>
-  <main class="app">
-    <section class="card">
-      <h1>Live Camera Classifier</h1>
-      <p class="subtitle">
-        Uses your device camera and shows the top 3 Teachable Machine predictions in real time.
-      </p>
+  <div class="container">
+    <h1>Live Teachable Machine Camera</h1>
+    <p>Tap a camera button, allow permission, and the top 3 predictions will appear live.</p>
 
-      <div class="video-wrap">
-        <video id="video" autoplay playsinline muted></video>
-        <div class="badge" id="cameraBadge">Camera off</div>
-      </div>
+    <div class="video-box">
+      <video id="video" autoplay muted playsinline webkit-playsinline></video>
+      <div class="badge" id="cameraLabel">Camera off</div>
+    </div>
 
-      <div class="controls">
-        <button id="startButton">Start Camera</button>
-        <button id="switchButton" class="secondary" disabled>Switch Camera</button>
-        <button id="stopButton" class="danger" disabled>Stop Camera</button>
-        <button id="reloadButton" class="secondary">Reload Model</button>
-      </div>
+    <div class="buttons">
+      <button id="startBackButton" type="button">Start Back Camera</button>
+      <button id="startFrontButton" type="button" class="secondary">Start Front Camera</button>
+      <button id="switchButton" type="button" class="secondary">Switch Camera</button>
+      <button id="stopButton" type="button" class="danger">Stop Camera</button>
+    </div>
 
-      <div class="status" id="status">Loading model...</div>
+    <div id="status" class="status">Page loaded. Tap Start Back Camera.</div>
 
-      <div class="results" id="results">
-        <div class="result-row">
-          <div class="result-top">
-            <div class="label">Waiting...</div>
-            <div class="percent">0%</div>
-          </div>
-          <div class="bar-outer">
-            <div class="bar-inner"></div>
-          </div>
+    <div id="results" class="results">
+      <div class="result">
+        <div class="result-head">
+          <span class="class-name">Waiting for camera...</span>
+          <span class="percent">0%</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar"></div>
         </div>
       </div>
+    </div>
 
-      <div class="note">
-        <strong>Note:</strong> This page must be served through HTTPS for camera access.
-        GitHub Pages is suitable. On iPhone, use Safari or Chrome and allow camera permission when asked.
-      </div>
-    </section>
-  </main>
+    <div class="help">
+      <strong>Requirements:</strong><br>
+      1. Use HTTPS. GitHub Pages is OK.<br>
+      2. On iPhone, use Safari if Chrome does not work.<br>
+      3. Allow camera permission when asked.<br>
+      4. If camera does not start, close other apps that may be using the camera.
+    </div>
+  </div>
 
   <script>
-    /************************************************************
-     * Your Teachable Machine model URL
-     ************************************************************/
-    const MODEL_BASE_URL = "https://teachablemachine.withgoogle.com/models/cmGUB0A-6/";
-
-    const modelURL = MODEL_BASE_URL + "model.json";
-    const metadataURL = MODEL_BASE_URL + "metadata.json";
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/cmGUB0A-6/";
 
     const video = document.getElementById("video");
-    const startButton = document.getElementById("startButton");
+    const statusBox = document.getElementById("status");
+    const resultsBox = document.getElementById("results");
+    const cameraLabel = document.getElementById("cameraLabel");
+
+    const startBackButton = document.getElementById("startBackButton");
+    const startFrontButton = document.getElementById("startFrontButton");
     const switchButton = document.getElementById("switchButton");
     const stopButton = document.getElementById("stopButton");
-    const reloadButton = document.getElementById("reloadButton");
-    const statusEl = document.getElementById("status");
-    const resultsEl = document.getElementById("results");
-    const cameraBadge = document.getElementById("cameraBadge");
 
     let model = null;
-    let maxPredictions = 0;
     let stream = null;
-    let animationFrameId = null;
-    let isPredicting = false;
+    let loopId = null;
+    let currentFacingMode = "environment";
+    let modelLoadingPromise = null;
 
-    let videoDevices = [];
-    let currentDeviceIndex = 0;
-
-    // iPhone/Safari works better when starting with facingMode first.
-    let preferredFacingMode = "environment";
-
-    function setStatus(message) {
-      statusEl.textContent = message;
+    function showStatus(message) {
+      statusBox.textContent = message;
+      console.log(message);
     }
 
-    function setCameraBadge(message) {
-      cameraBadge.textContent = message;
+    function setButtons(isCameraOn) {
+      startBackButton.disabled = isCameraOn;
+      startFrontButton.disabled = isCameraOn;
+      switchButton.disabled = !isCameraOn;
+      stopButton.disabled = !isCameraOn;
     }
 
-    async function loadModel() {
-      try {
-        setStatus("Loading model...");
-        model = await tmImage.load(modelURL, metadataURL);
-        maxPredictions = model.getTotalClasses();
-        setStatus("Model loaded. Press Start Camera.");
-      } catch (error) {
-        console.error(error);
-        setStatus(
-          "Could not load the Teachable Machine model.\n" +
-          "Please check that the model link is public and that you are online."
+    setButtons(false);
+
+    async function loadModelOnce() {
+      if (model) return model;
+
+      if (!modelLoadingPromise) {
+        showStatus("Loading Teachable Machine model...");
+
+        modelLoadingPromise = tmImage.load(
+          MODEL_URL + "model.json",
+          MODEL_URL + "metadata.json"
         );
       }
-    }
 
-    async function listVideoDevices() {
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        videoDevices = devices.filter(device => device.kind === "videoinput");
-
-        if (videoDevices.length > 1) {
-          switchButton.disabled = false;
-        } else {
-          switchButton.disabled = true;
-        }
-      } catch (error) {
-        console.warn("Could not enumerate devices:", error);
-        videoDevices = [];
-        switchButton.disabled = true;
-      }
+      model = await modelLoadingPromise;
+      showStatus("Model loaded.");
+      return model;
     }
 
     function stopCamera() {
-      if (animationFrameId) {
-        cancelAnimationFrame(animationFrameId);
-        animationFrameId = null;
+      if (loopId) {
+        cancelAnimationFrame(loopId);
+        loopId = null;
       }
 
-      isPredicting = false;
-
       if (stream) {
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(function(track) {
+          track.stop();
+        });
         stream = null;
       }
 
       video.srcObject = null;
-      startButton.disabled = false;
-      stopButton.disabled = true;
-      switchButton.disabled = videoDevices.length <= 1;
-      setCameraBadge("Camera off");
-      setStatus(model ? "Camera stopped." : "Model not loaded.");
+      cameraLabel.textContent = "Camera off";
+      setButtons(false);
+      showStatus("Camera stopped.");
     }
 
-    async function startCameraWithConstraints(constraints) {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
-      video.srcObject = stream;
-
-      await new Promise((resolve) => {
-        video.onloadedmetadata = () => {
-          resolve();
-        };
-      });
-
-      await video.play();
-    }
-
-    async function startCamera() {
-      if (!model) {
-        setStatus("Model is not loaded yet. Please wait or press Reload Model.");
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus(
-          "Camera API is not supported on this browser.\n" +
-          "Please use Chrome on Android or Safari/Chrome on iPhone."
-        );
-        return;
-      }
-
-      stopCamera();
-
-      startButton.disabled = true;
-      stopButton.disabled = false;
-      setStatus("Requesting camera permission...");
+    async function startCamera(facingMode) {
+      currentFacingMode = facingMode;
 
       try {
-        /*
-          First try the preferred facing mode.
-          "environment" = usually back camera
-          "user" = usually front camera
-        */
-        await startCameraWithConstraints({
+        if (!window.isSecureContext) {
+          showStatus(
+            "Camera blocked: this page is not running in a secure context.\n\n" +
+            "Use HTTPS, such as GitHub Pages.\n" +
+            "If testing locally, use http://localhost."
+          );
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showStatus(
+            "Camera API not supported by this browser.\n\n" +
+            "Try Chrome on Android or Safari on iPhone."
+          );
+          return;
+        }
+
+        stopCamera();
+
+        showStatus("Opening camera... Please allow camera permission.");
+
+        const constraints = {
+          audio: false,
           video: {
-            facingMode: { ideal: preferredFacingMode },
+            facingMode: { ideal: facingMode },
             width: { ideal: 640 },
             height: { ideal: 480 }
-          },
-          audio: false
+          }
+        };
+
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+        video.srcObject = stream;
+
+        await new Promise(function(resolve) {
+          video.onloadedmetadata = resolve;
         });
 
-        setCameraBadge(preferredFacingMode === "environment" ? "Back camera" : "Front camera");
+        await video.play();
 
-        /*
-          After permission is granted, device labels become available
-          on many browsers. This helps with switching cameras.
-        */
-        await listVideoDevices();
+        cameraLabel.textContent = facingMode === "environment"
+          ? "Back camera"
+          : "Front camera";
 
-        setStatus("Camera started. Classifying live video...");
+        setButtons(true);
+
+        await loadModelOnce();
+
+        showStatus("Camera is running. Classifying live video...");
+
         predictLoop();
-      } catch (firstError) {
-        console.warn("Facing mode camera start failed:", firstError);
 
-        try {
-          /*
-            Fallback: try any available camera.
-          */
-          await startCameraWithConstraints({
-            video: true,
-            audio: false
-          });
+      } catch (error) {
+        console.error(error);
 
-          await listVideoDevices();
+        setButtons(false);
+        cameraLabel.textContent = "Camera error";
 
-          setCameraBadge("Camera on");
-          setStatus("Camera started. Classifying live video...");
-          predictLoop();
-        } catch (secondError) {
-          console.error(secondError);
+        let message = "Camera could not start.\n\n";
 
-          startButton.disabled = false;
-          stopButton.disabled = true;
-          setCameraBadge("Camera error");
-
-          let message =
-            "Could not open your camera.\n\n" +
-            "Possible reasons:\n" +
-            "1. Camera permission was denied.\n" +
-            "2. Another app is using the camera.\n" +
-            "3. The page is not opened with HTTPS.\n" +
-            "4. Your browser does not support camera access.\n\n" +
-            "Error: " + secondError.name + " - " + secondError.message;
-
-          setStatus(message);
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          message += "Permission was denied. Please allow camera permission in your browser settings.";
+        } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+          message += "No camera was found on this device.";
+        } else if (error.name === "NotReadableError") {
+          message += "Camera is already in use by another app or browser tab.";
+        } else if (error.name === "OverconstrainedError") {
+          message += "The requested camera is not available. Try the other camera button.";
+        } else {
+          message += error.name + ": " + error.message;
         }
+
+        showStatus(message);
       }
     }
 
     async function switchCamera() {
-      if (!model) {
-        setStatus("Model is not loaded yet.");
-        return;
+      if (currentFacingMode === "environment") {
+        await startCamera("user");
+      } else {
+        await startCamera("environment");
       }
-
-      /*
-        If actual devices are available, switch by deviceId.
-        This is more reliable on Android after permission is granted.
-      */
-      if (videoDevices.length > 1) {
-        currentDeviceIndex = (currentDeviceIndex + 1) % videoDevices.length;
-        const selectedDevice = videoDevices[currentDeviceIndex];
-
-        stopCamera();
-
-        startButton.disabled = true;
-        stopButton.disabled = false;
-        setStatus("Switching camera...");
-
-        try {
-          await startCameraWithConstraints({
-            video: {
-              deviceId: { exact: selectedDevice.deviceId },
-              width: { ideal: 640 },
-              height: { ideal: 480 }
-            },
-            audio: false
-          });
-
-          setCameraBadge(selectedDevice.label || "Camera " + (currentDeviceIndex + 1));
-          setStatus("Camera switched. Classifying live video...");
-          predictLoop();
-        } catch (error) {
-          console.error(error);
-          setStatus("Could not switch camera.\nError: " + error.name + " - " + error.message);
-          startButton.disabled = false;
-        }
-
-        return;
-      }
-
-      /*
-        Fallback for browsers that do not expose multiple devices clearly.
-        Toggle between front and back facing mode.
-      */
-      preferredFacingMode = preferredFacingMode === "environment" ? "user" : "environment";
-      await startCamera();
     }
 
     async function predictLoop() {
-      if (!stream || !model) return;
+      if (!model || !stream) return;
 
       try {
-        const predictions = await model.predict(video, false);
-
-        const sorted = predictions
+        const predictions = await model.predict(video);
+        const top3 = predictions
           .slice()
-          .sort((a, b) => b.probability - a.probability)
+          .sort(function(a, b) {
+            return b.probability - a.probability;
+          })
           .slice(0, 3);
 
-        renderTop3(sorted);
+        renderResults(top3);
       } catch (error) {
-        console.error("Prediction error:", error);
-        setStatus("Prediction error: " + error.message);
+        console.error(error);
+        showStatus("Prediction error: " + error.message);
       }
 
-      animationFrameId = requestAnimationFrame(predictLoop);
+      loopId = requestAnimationFrame(predictLoop);
     }
 
-    function renderTop3(predictions) {
-      resultsEl.innerHTML = "";
+    function renderResults(predictions) {
+      resultsBox.innerHTML = "";
 
-      predictions.forEach((prediction, index) => {
-        const probability = prediction.probability;
-        const percent = Math.round(probability * 1000) / 10;
-        const safeLabel = escapeHTML(prediction.className);
+      predictions.forEach(function(item, index) {
+        const percent = item.probability * 100;
+        const rounded = percent.toFixed(1);
+        const className = escapeHtml(item.className);
 
-        const row = document.createElement("div");
-        row.className = "result-row";
+        const div = document.createElement("div");
+        div.className = "result";
 
-        row.innerHTML = `
-          <div class="result-top">
-            <div class="label">${index + 1}. ${safeLabel}</div>
-            <div class="percent">${percent.toFixed(1)}%</div>
-          </div>
-          <div class="bar-outer">
-            <div class="bar-inner" style="width: ${Math.max(0, Math.min(100, percent))}%"></div>
-          </div>
-        `;
+        div.innerHTML =
+          '<div class="result-head">' +
+            '<span class="class-name">' + (index + 1) + ". " + className + '</span>' +
+            '<span class="percent">' + rounded + "%</span>" +
+          '</div>' +
+          '<div class="bar-bg">' +
+            '<div class="bar" style="width:' + Math.max(0, Math.min(100, percent)) + '%"></div>' +
+          '</div>';
 
-        resultsEl.appendChild(row);
+        resultsBox.appendChild(div);
       });
     }
 
-    function escapeHTML(value) {
-      return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
     }
 
-    startButton.addEventListener("click", startCamera);
+    startBackButton.addEventListener("click", function() {
+      startCamera("environment");
+    });
+
+    startFrontButton.addEventListener("click", function() {
+      startCamera("user");
+    });
+
     switchButton.addEventListener("click", switchCamera);
+
     stopButton.addEventListener("click", stopCamera);
-    reloadButton.addEventListener("click", loadModel);
 
     window.addEventListener("beforeunload", stopCamera);
-
-    loadModel();
   </script>
 </body>
 </html>
