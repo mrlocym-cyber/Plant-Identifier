@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Teachable Machine Live Camera</title>
+  <title>Plant Identifier</title>
 
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
@@ -32,16 +32,9 @@
     }
 
     h1 {
-      margin: 0 0 8px;
+      margin: 0 0 16px;
       text-align: center;
       font-size: 24px;
-    }
-
-    p {
-      color: #9ca3af;
-      text-align: center;
-      line-height: 1.5;
-      margin-top: 0;
     }
 
     .video-box {
@@ -186,8 +179,7 @@
 
 <body>
   <div class="container">
-    <h1>Live Teachable Machine Camera</h1>
-    <p>Tap a camera button, allow permission, and the top 3 predictions will appear live.</p>
+    <h1>Plant Identifier</h1>
 
     <div class="video-box">
       <video id="video" autoplay muted playsinline webkit-playsinline></video>
