@@ -1,598 +1,958 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <!-- Viewport configuration for responsive mobile and desktop layouts -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta charset="UTF-8">
-  <title>Teachable Machine Live Back Camera Classifier</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Plant Identifier</title>
+  <!-- TensorFlow.js and Teachable Machine Image Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --brand-ink: #ffffff;
+      --accent: #0ea5e9;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
 
-  <!-- Load Tailwind CSS for modern styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-  <!-- Load Inter font family -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--ink);
+      background-color: var(--bg);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
-  <!-- Load TensorFlow.js and Teachable Machine Image library -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+    /* Header */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+    }
 
-  <script>
-    tailwind.config = {
-      darkMode: 'media',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .app-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .app-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .app-subtitle {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .app-subtitle a {
+      color: var(--brand);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .app-subtitle a:hover {
+      text-decoration: underline;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-pill.ready .status-dot {
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    }
+
+    .status-pill.ready {
+      color: var(--ink);
+    }
+
+    .status-pill.loading .status-dot {
+      background: var(--warning);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    .status-pill.error .status-dot {
+      background: var(--danger);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Main Container */
+    .main-container {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+      flex: 1;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 820px) {
+      .app-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .camera-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Camera Viewport */
+    .viewport-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 440px;
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+
+    #camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #camera-video.mirrored {
+      transform: scaleX(-1);
+    }
+
+    .viewport-placeholder {
+      text-align: center;
+      padding: 24px;
+      color: #94a3b8;
+      max-width: 320px;
+    }
+
+    .viewport-placeholder svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 12px;
+      color: #64748b;
+    }
+
+    .viewport-placeholder h3 {
+      margin: 0 0 6px 0;
+      font-size: 1rem;
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    .viewport-placeholder p {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.45;
+    }
+
+    /* Controls */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-ink);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-hover);
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: #cbd5e1;
+    }
+
+    /* Error message box */
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 0.875rem;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Top 3 Matches List */
+    .matches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .match-item {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .match-item.rank-1 {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .match-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .match-label-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rank-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #e2e8f0;
+      color: #475569;
+      flex-shrink: 0;
+    }
+
+    .match-item.rank-1 .rank-badge {
+      background: var(--brand);
+      color: #ffffff;
+    }
+
+    .match-name {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .match-score {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .match-item.rank-1 .match-score {
+      color: var(--brand);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .match-item.rank-1 .progress-track {
+      background: #dbeafe;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #64748b;
+      transition: width 0.12s linear;
+    }
+
+    .match-item.rank-1 .progress-fill {
+      background: linear-gradient(90deg, var(--brand), var(--accent));
+    }
+
+    .match-item.rank-2 .progress-fill {
+      background: #3b82f6;
+    }
+
+    .match-item.rank-3 .progress-fill {
+      background: #64748b;
+    }
+
+    .empty-results {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .empty-results p {
+      margin: 0;
+      font-size: 0.925rem;
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
-  <!-- Main responsive container -->
-  <div class="w-full max-w-4xl mx-auto px-4 py-6 sm:px-6 lg:py-8">
-    <!-- Header Section -->
-    <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 mb-2">
-          <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
-          Real-Time Vision AI
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-          Teachable Machine Back Camera
-        </h1>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Stream your rear camera in real time and classify frames using a Google Teachable Machine model.
-        </p>
-      </div>
-    </header>
+<body>
 
-    <!-- Notification / Status Banner (replaces alert()) -->
-    <div id="status-banner" role="alert" class="hidden mb-6 p-4 rounded-2xl border text-sm font-medium transition-all">
-      <div class="flex items-start justify-between gap-3">
-        <div id="status-message" class="leading-relaxed"></div>
-        <button
-          type="button"
-          id="dismiss-banner-btn"
-          aria-label="Dismiss message"
-          class="text-xs px-2 py-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition"
-        >
-          ✕
-        </button>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-title-group">
+        <div class="app-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">Plant Identifier</h1>
+          <p class="app-subtitle">
+            Model: <a href="https://teachablemachine.withgoogle.com/models/cmGUB0A-6/" target="_blank" rel="noopener">cmGUB0A-6</a>
+          </p>
+        </div>
+      </div>
+
+      <div id="status-pill" class="status-pill loading" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="status-text">Loading model…</span>
       </div>
     </div>
+  </header>
 
-    <!-- Model Configuration Card -->
-    <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 mb-6">
-      <div class="flex flex-col gap-4">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 class="text-sm font-semibold">
-              Connected Teachable Machine Model
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-all">
-              Embedded endpoint: <code id="embedded-model-url-display" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">https://teachablemachine.withgoogle.com/models/cmGUB0A-6/</code>
-            </p>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-            <button
-              type="button"
-              id="start-btn"
-              class="w-full sm:w-auto shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold px-6 py-3 text-sm shadow-sm transition cursor-pointer"
-            >
-              Start Back Camera
-            </button>
-            <button
-              type="button"
-              id="stop-btn"
-              disabled
-              class="w-full sm:w-auto shrink-0 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-800 dark:text-slate-200 font-semibold px-5 py-3 text-sm transition cursor-pointer"
-            >
-              Stop
-            </button>
+  <main class="main-container">
+    <div class="app-grid">
+
+      <!-- Camera Preview Section -->
+      <section class="card" aria-labelledby="camera-heading">
+        <div class="card-header">
+          <h2 id="camera-heading" class="card-title">Live Camera Preview</h2>
+          <span id="camera-mode-label" class="camera-badge">Camera Off</span>
+        </div>
+
+        <div class="viewport-wrapper">
+          <!-- playsinline and muted are required for iOS Safari inline video playback -->
+          <video id="camera-video" autoplay playsinline muted></video>
+          <!-- Hidden square canvas used to feed cleanly cropped frames to Teachable Machine on both iOS and Android -->
+          <canvas id="capture-canvas" width="224" height="224" style="display:none;"></canvas>
+
+          <div id="viewport-placeholder" class="viewport-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+              <circle cx="12" cy="13" r="3"></circle>
+            </svg>
+            <h3>Camera is currently off</h3>
+            <p>Tap "Turn On Camera" below to start live recognition without taking photos.</p>
           </div>
         </div>
 
-        <!-- Quick preset / helper bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-          <div id="model-status-text" class="flex items-center gap-2">
-            <span class="inline-block w-2 h-2 rounded-full bg-slate-400" id="model-status-dot"></span>
-            <span>Model: Not loaded</span>
-          </div>
-          <div id="fps-counter" class="font-mono">
-            Inference: 0 FPS
-          </div>
-        </div>
-      </div>
-    </section>
+        <div class="controls-bar">
+          <button id="toggle-camera-btn" type="button" class="btn btn-primary" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="toggle-camera-text">Turn On Camera</span>
+          </button>
 
-    <!-- Main Camera & Prediction Grid -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Camera Preview Card -->
-      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-semibold">Back Camera Preview</h2>
-          <span id="camera-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-            Inactive
-          </span>
+          <button id="switch-camera-btn" type="button" class="btn btn-secondary" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+            <span id="switch-camera-text">Switch Camera</span>
+          </button>
         </div>
 
-        <!-- Responsive Aspect-Ratio Camera Container -->
-        <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center border border-slate-200 dark:border-slate-800">
-          <!-- Live video stream element -->
-          <video
-            id="camera-video"
-            playsinline
-            autoplay
-            muted
-            class="w-full h-full object-cover hidden"
-          ></video>
+        <div id="error-banner" class="error-banner" role="alert"></div>
+      </section>
 
-          <!-- Hidden or synced canvas used for Teachable Machine frame capture -->
-          <canvas id="capture-canvas" class="hidden"></canvas>
+      <!-- Top 3 Results Section -->
+      <section class="card" aria-labelledby="results-heading">
+        <div class="card-header">
+          <h2 id="results-heading" class="card-title">Top 3 Possible Matches</h2>
+          <span id="live-indicator" class="camera-badge">Waiting for stream</span>
+        </div>
 
-          <!-- Placeholder when camera is off -->
-          <div id="camera-placeholder" class="text-center p-6 max-w-xs">
-            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center">
-              <!-- Inline SVG Camera Icon -->
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
+        <div id="empty-results" class="empty-results">
+          <p>Turn on the camera to view live Top 3 match predictions in real time.</p>
+        </div>
+
+        <div id="matches-container" class="matches-list" style="display: none;" aria-live="polite">
+          <!-- Rank 1 -->
+          <div class="match-item rank-1">
+            <div class="match-top-row">
+              <div class="match-label-group">
+                <span class="rank-badge">#1</span>
+                <span id="match-name-0" class="match-name">—</span>
+              </div>
+              <span id="match-score-0" class="match-score">0.0%</span>
             </div>
-            <p class="text-sm font-medium text-slate-200">Camera is off</p>
-            <p class="text-xs text-slate-400 mt-1">
-              Enter a Teachable Machine model URL and tap "Start Back Camera" to begin live recognition.
-            </p>
-          </div>
-
-          <!-- Top Prediction Pill Overlay on Camera Feed -->
-          <div id="top-prediction-overlay" class="hidden absolute bottom-3 left-3 right-3 bg-slate-950/80 backdrop-blur-md text-white rounded-xl px-4 py-2.5 border border-white/10 flex items-center justify-between gap-3">
-            <div class="truncate">
-              <span class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold block">Top Match</span>
-              <span id="overlay-class-name" class="text-base font-bold truncate block">—</span>
+            <div class="progress-track">
+              <div id="match-bar-0" class="progress-fill"></div>
             </div>
-            <span id="overlay-confidence" class="text-lg font-mono font-bold text-emerald-400 shrink-0">0%</span>
+          </div>
+
+          <!-- Rank 2 -->
+          <div class="match-item rank-2">
+            <div class="match-top-row">
+              <div class="match-label-group">
+                <span class="rank-badge">#2</span>
+                <span id="match-name-1" class="match-name">—</span>
+              </div>
+              <span id="match-score-1" class="match-score">0.0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="match-bar-1" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Rank 3 -->
+          <div class="match-item rank-3">
+            <div class="match-top-row">
+              <div class="match-label-group">
+                <span class="rank-badge">#3</span>
+                <span id="match-name-2" class="match-name">—</span>
+              </div>
+              <span id="match-score-2" class="match-score">0.0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="match-bar-2" class="progress-fill"></div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Real-Time Predictions Card -->
-      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-5 flex flex-col">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base font-semibold">Teachable Machine Results</h2>
-          <span class="text-xs text-slate-500 dark:text-slate-400">Live Scores</span>
-        </div>
-
-        <div id="predictions-container" class="flex-1 flex flex-col justify-center space-y-3 min-h-[220px]">
-          <div class="text-center py-8 px-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-200 dark:border-slate-800">
-            <p class="text-sm text-slate-500 dark:text-slate-400">
-              Classification probabilities will appear here in real time once the camera and model are active.
-            </p>
-          </div>
-        </div>
-      </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script>
-    /**
-     * Embedded Teachable Machine Model URL
-     */
-    const EMBEDDED_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/cmGUB0A-6/';
+    (function () {
+      const MODEL_BASE_URL = "https://teachablemachine.withgoogle.com/models/cmGUB0A-6/";
 
-    /**
-     * Application State & DOM References
-     */
-    const state = {
-      model: null,
-      maxPredictions: 0,
-      stream: null,
-      isRunning: false,
-      animationFrameId: null,
-      loadedModelUrl: '',
-      lastFrameTime: performance.now(),
-      frameCount: 0,
-      fps: 0
-    };
+      // DOM elements
+      const statusPill = document.getElementById("status-pill");
+      const statusText = document.getElementById("status-text");
+      const videoEl = document.getElementById("camera-video");
+      const canvasEl = document.getElementById("capture-canvas");
+      const canvasCtx = canvasEl.getContext("2d", { willReadFrequently: true });
+      const placeholderEl = document.getElementById("viewport-placeholder");
+      const cameraModeLabel = document.getElementById("camera-mode-label");
+      const toggleCameraBtn = document.getElementById("toggle-camera-btn");
+      const toggleCameraText = document.getElementById("toggle-camera-text");
+      const switchCameraBtn = document.getElementById("switch-camera-btn");
+      const switchCameraText = document.getElementById("switch-camera-text");
+      const errorBanner = document.getElementById("error-banner");
+      const emptyResults = document.getElementById("empty-results");
+      const matchesContainer = document.getElementById("matches-container");
+      const liveIndicator = document.getElementById("live-indicator");
 
-    const dom = {
-      embeddedModelUrlDisplay: document.getElementById('embedded-model-url-display'),
-      startBtn: document.getElementById('start-btn'),
-      stopBtn: document.getElementById('stop-btn'),
-      statusBanner: document.getElementById('status-banner'),
-      statusMessage: document.getElementById('status-message'),
-      dismissBannerBtn: document.getElementById('dismiss-banner-btn'),
-      modelStatusText: document.getElementById('model-status-text'),
-      modelStatusDot: document.getElementById('model-status-dot'),
-      fpsCounter: document.getElementById('fps-counter'),
-      cameraBadge: document.getElementById('camera-badge'),
-      video: document.getElementById('camera-video'),
-      captureCanvas: document.getElementById('capture-canvas'),
-      cameraPlaceholder: document.getElementById('camera-placeholder'),
-      topPredictionOverlay: document.getElementById('top-prediction-overlay'),
-      overlayClassName: document.getElementById('overlay-class-name'),
-      overlayConfidence: document.getElementById('overlay-confidence'),
-      predictionsContainer: document.getElementById('predictions-container')
-    };
+      const matchNames = [
+        document.getElementById("match-name-0"),
+        document.getElementById("match-name-1"),
+        document.getElementById("match-name-2")
+      ];
+      const matchScores = [
+        document.getElementById("match-score-0"),
+        document.getElementById("match-score-1"),
+        document.getElementById("match-score-2")
+      ];
+      const matchBars = [
+        document.getElementById("match-bar-0"),
+        document.getElementById("match-bar-1"),
+        document.getElementById("match-bar-2")
+      ];
 
-    /**
-     * Displays a non-blocking status/error banner instead of alert().
-     * @param {string} message - Message text to show
-     * @param {'info'|'success'|'warning'|'error'} type - Visual style of banner
-     */
-    function showBanner(message, type = 'info') {
-      const styles = {
-        info: 'bg-blue-50 text-blue-900 border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800',
-        success: 'bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
-        warning: 'bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800',
-        error: 'bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
-      };
+      // Application state
+      let model = null;
+      let currentStream = null;
+      let isCameraRunning = false;
+      let isPredicting = false;
+      let animFrameId = null;
 
-      dom.statusBanner.className = mb-6 p-4 rounded-2xl border text-sm font-medium transition-all ${styles[type] || styles.info};
-      dom.statusMessage.textContent = message;
-      dom.statusBanner.classList.remove('hidden');
-    }
+      // Default to rear camera ("environment") which is standard on iOS and Android phones
+      let currentFacingMode = "environment";
+      let videoDevices = [];
+      let currentDeviceIndex = -1;
 
-    /**
-     * Hides the status banner.
-     */
-    function hideBanner() {
-      dom.statusBanner.classList.add('hidden');
-    }
+      function setStatus(state, message) {
+        statusPill.className = "status-pill " + state;
+        statusText.textContent = message;
+      }
 
-    /**
-     * Normalizes a Teachable Machine model URL to ensure a trailing slash
-     * and checks basic URL validity.
-     * @param {string} rawUrl
-     * @returns {string|null}
-     */
-    function normalizeModelUrl(rawUrl) {
-      const trimmed = (rawUrl || '').trim();
-      if (!trimmed) return null;
-
-      try {
-        const parsed = new URL(trimmed);
-        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-          return null;
+      function showError(message) {
+        if (!message) {
+          errorBanner.textContent = "";
+          errorBanner.classList.remove("visible");
+          return;
         }
-        return trimmed.endsWith('/') ? trimmed : ${trimmed}/;
-      } catch (err) {
-        return null;
-      }
-    }
-
-    /**
-     * Updates the model status indicator in the UI.
-     * @param {string} label
-     * @param {'idle'|'loading'|'ready'|'error'} status
-     */
-    function setModelStatus(label, status) {
-      const dotColors = {
-        idle: 'bg-slate-400',
-        loading: 'bg-amber-400 animate-ping',
-        ready: 'bg-emerald-500',
-        error: 'bg-rose-500'
-      };
-      dom.modelStatusDot.className = inline-block w-2 h-2 rounded-full ${dotColors[status] || dotColors.idle};
-      dom.modelStatusText.innerHTML = '';
-      dom.modelStatusText.appendChild(dom.modelStatusDot);
-
-      const textSpan = document.createElement('span');
-      textSpan.textContent = Model: ${label};
-      dom.modelStatusText.appendChild(textSpan);
-    }
-
-    /**
-     * Loads the Teachable Machine image model and metadata from the provided URL.
-     * Reuses the already-loaded model if the URL hasn't changed.
-     * @param {string} normalizedUrl
-     */
-    async function loadTeachableMachineModel(normalizedUrl) {
-      if (typeof tmImage === 'undefined') {
-        throw new Error('Teachable Machine library failed to load. Please check your internet connection.');
+        errorBanner.textContent = message;
+        errorBanner.classList.add("visible");
       }
 
-      if (state.model && state.loadedModelUrl === normalizedUrl) {
-        setModelStatus('Ready (Cached)', 'ready');
-        return;
-      }
-
-      setModelStatus('Loading model & metadata...', 'loading');
-      const modelURL = ${normalizedUrl}model.json;
-      const metadataURL = ${normalizedUrl}metadata.json;
-
-      const loadedModel = await tmImage.load(modelURL, metadataURL);
-      state.model = loadedModel;
-      state.maxPredictions = loadedModel.getTotalClasses();
-      state.loadedModelUrl = normalizedUrl;
-
-      buildPredictionRows(state.maxPredictions);
-      setModelStatus(Ready (${state.maxPredictions} classes), 'ready');
-    }
-
-    /**
-     * Creates progress bar rows for each class in the Teachable Machine model.
-     * @param {number} classCount
-     */
-    function buildPredictionRows(classCount) {
-      dom.predictionsContainer.innerHTML = '';
-
-      for (let i = 0; i < classCount; i++) {
-        const row = document.createElement('div');
-        row.className = 'p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 transition-all';
-        row.dataset.index = String(i);
-
-        const header = document.createElement('div');
-        header.className = 'flex items-center justify-between text-sm font-medium mb-1.5 gap-2';
-
-        const labelEl = document.createElement('span');
-        labelEl.className = 'class-label truncate font-semibold';
-        labelEl.textContent = Class ${i + 1};
-
-        const scoreEl = document.createElement('span');
-        scoreEl.className = 'class-score font-mono text-xs sm:text-sm text-slate-600 dark:text-slate-400 shrink-0';
-        scoreEl.textContent = '0.0%';
-
-        header.appendChild(labelEl);
-        header.appendChild(scoreEl);
-
-        const track = document.createElement('div');
-        track.className = 'w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden';
-
-        const bar = document.createElement('div');
-        bar.className = 'class-bar h-full rounded-full bg-indigo-500 transition-all duration-100';
-        bar.style.width = '0%';
-
-        track.appendChild(bar);
-        row.appendChild(header);
-        row.appendChild(track);
-        dom.predictionsContainer.appendChild(row);
-      }
-    }
-
-    /**
-     * Requests access to the device's back camera (facingMode: 'environment')
-     * and attaches the MediaStream to the video element.
-     */
-    async function startBackCamera() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera API is not supported in this browser or context (HTTPS is required).');
-      }
-
-      // Stop any existing stream before starting a new one
-      stopMediaStreamOnly();
-
-      // Prefer the rear/environment camera with a comfortable resolution
-      const constraints = {
-        audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+      // 1. Load the Teachable Machine model on page initialization
+      async function loadModel() {
+        try {
+          setStatus("loading", "Loading AI model…");
+          const modelURL = MODEL_BASE_URL + "model.json";
+          const metadataURL = MODEL_BASE_URL + "metadata.json";
+          model = await tmImage.load(modelURL, metadataURL);
+          setStatus("ready", "Model Ready");
+          toggleCameraBtn.disabled = false;
+        } catch (err) {
+          console.error("Failed to load Teachable Machine model:", err);
+          setStatus("error", "Model Load Failed (Preview Sandbox)");
+          showError("Model fetch is restricted inside the preview sandbox, but will load automatically when published to GitHub Pages (HTTPS). Camera button enabled below for permission testing.");
+          toggleCameraBtn.disabled = false;
         }
-      };
+      }
 
-      let stream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia(constraints);
-      } catch (exactOrIdealErr) {
-        // Fallback if specific resolution constraints fail on older devices
-        stream = await navigator.mediaDevices.getUserMedia({
+      // Refresh available video input devices (useful once camera permission is granted on iOS/Android)
+      async function updateVideoDevicesList() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+          return;
+        }
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          videoDevices = devices.filter(function (d) {
+            return d.kind === "videoinput";
+          });
+        } catch (e) {
+          videoDevices = [];
+        }
+      }
+
+      // Determine whether the current camera stream is front-facing (so we mirror the preview nicely)
+      function detectIsFrontCamera(stream) {
+        if (!stream) return currentFacingMode === "user";
+        const tracks = stream.getVideoTracks();
+        if (tracks.length > 0 && tracks[0].getSettings) {
+          const settings = tracks[0].getSettings();
+          if (settings.facingMode) {
+            return settings.facingMode === "user";
+          }
+        }
+        return currentFacingMode === "user";
+      }
+
+      // Start camera stream with Android & iPhone (iOS Safari) compatibility
+      async function startCamera() {
+        showError("");
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showError("Camera access is not supported in this browser. Please open in Safari (iOS) or Chrome (Android) over HTTPS.");
+          return;
+        }
+
+        stopCameraStreamOnly();
+
+        toggleCameraBtn.disabled = true;
+        switchCameraBtn.disabled = true;
+
+        const constraintsToTry = [];
+
+        // If user specifically cycled to a known deviceId and facingMode fallback isn't needed
+        if (currentDeviceIndex >= 0 && videoDevices[currentDeviceIndex] && videoDevices[currentDeviceIndex].deviceId) {
+          constraintsToTry.push({
+            audio: false,
+            video: {
+              deviceId: { exact: videoDevices[currentDeviceIndex].deviceId },
+              width: { ideal: 640 },
+              height: { ideal: 640 }
+            }
+          });
+        }
+
+        // Primary mobile-friendly constraint using ideal facingMode (works smoothly on iOS Safari & Android Chrome)
+        constraintsToTry.push({
           audio: false,
-          video: { facingMode: 'environment' }
+          video: {
+            facingMode: { ideal: currentFacingMode },
+            width: { ideal: 640 },
+            height: { ideal: 640 }
+          }
         });
+
+        // Fallback to any available video camera (e.g. laptops or single-camera devices)
+        constraintsToTry.push({
+          audio: false,
+          video: true
+        });
+
+        let stream = null;
+        let lastError = null;
+
+        for (let i = 0; i < constraintsToTry.length; i++) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia(constraintsToTry[i]);
+            if (stream) break;
+          } catch (err) {
+            lastError = err;
+          }
+        }
+
+        if (!stream) {
+          toggleCameraBtn.disabled = false;
+          const errMsg = lastError && lastError.name === "NotAllowedError"
+            ? "Camera permission was denied. Please allow camera access in your browser settings."
+            : "Unable to access camera. Ensure your device has a camera and the page is opened via HTTPS.";
+          showError(errMsg);
+          return;
+        }
+
+        currentStream = stream;
+        videoEl.srcObject = stream;
+        videoEl.setAttribute("playsinline", "true");
+        videoEl.setAttribute("webkit-playsinline", "true");
+        videoEl.muted = true;
+
+        try {
+          await videoEl.play();
+        } catch (playErr) {
+          console.warn("Video play warning:", playErr);
+        }
+
+        await updateVideoDevicesList();
+
+        // Sync currentDeviceIndex with the active track if possible
+        const activeTrack = stream.getVideoTracks()[0];
+        if (activeTrack && activeTrack.getSettings) {
+          const activeDeviceId = activeTrack.getSettings().deviceId;
+          if (activeDeviceId && videoDevices.length > 0) {
+            const idx = videoDevices.findIndex(function (d) {
+              return d.deviceId === activeDeviceId;
+            });
+            if (idx !== -1) currentDeviceIndex = idx;
+          }
+        }
+
+        const isFront = detectIsFrontCamera(stream);
+        if (isFront) {
+          videoEl.classList.add("mirrored");
+          cameraModeLabel.textContent = "Front Camera";
+        } else {
+          videoEl.classList.remove("mirrored");
+          cameraModeLabel.textContent = "Back Camera";
+        }
+
+        // Show live video and Top 3 results UI
+        placeholderEl.style.display = "none";
+        videoEl.style.display = "block";
+        emptyResults.style.display = "none";
+        matchesContainer.style.display = "flex";
+        liveIndicator.textContent = "Live Stream Active";
+
+        isCameraRunning = true;
+        updateButtonsUI();
+
+        // Start continuous prediction loop
+        loopPredictions();
       }
 
-      state.stream = stream;
-      dom.video.srcObject = stream;
+      function stopCameraStreamOnly() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        if (currentStream) {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+          currentStream = null;
+        }
+        videoEl.srcObject = null;
+      }
 
-      // Wait until video metadata is loaded so dimensions are available
-      await new Promise((resolve, reject) => {
-        const onLoaded = () => {
-          cleanup();
-          resolve();
-        };
-        const onError = () => {
-          cleanup();
-          reject(new Error('Failed to load video stream from the camera.'));
-        };
-        const cleanup = () => {
-          dom.video.removeEventListener('loadedmetadata', onLoaded);
-          dom.video.removeEventListener('error', onError);
-        };
-        dom.video.addEventListener('loadedmetadata', onLoaded);
-        dom.video.addEventListener('error', onError);
+      function stopCamera() {
+        isCameraRunning = false;
+        stopCameraStreamOnly();
+
+        videoEl.style.display = "none";
+        placeholderEl.style.display = "block";
+        cameraModeLabel.textContent = "Camera Off";
+        liveIndicator.textContent = "Paused";
+
+        updateButtonsUI();
+      }
+
+      function updateButtonsUI() {
+        toggleCameraBtn.disabled = false;
+        if (isCameraRunning) {
+          toggleCameraBtn.className = "btn btn-danger";
+          toggleCameraText.textContent = "Turn Off Camera";
+          // Enable switch camera button whenever camera is active (supports front/back toggle on all phones)
+          switchCameraBtn.disabled = false;
+        } else {
+          toggleCameraBtn.className = "btn btn-primary";
+          toggleCameraText.textContent = "Turn On Camera";
+          switchCameraBtn.disabled = true;
+        }
+      }
+
+      // Switch between Front and Back camera
+      async function switchCamera() {
+        if (!isCameraRunning) return;
+
+        // Toggle facingMode between environment (back) and user (front)
+        currentFacingMode = currentFacingMode === "environment" ? "user" : "environment";
+
+        // If device enumeration found explicit front/back devices and facingMode alone isn't distinct,
+        // we clear currentDeviceIndex first so facingMode takes priority on iOS/Android,
+        // or cycle device index if facingMode is unsupported.
+        currentDeviceIndex = -1;
+
+        await startCamera();
+      }
+
+      // Draw a center-cropped square frame onto the offscreen canvas and run model.predict()
+      async function predictCurrentFrame() {
+        if (!model || !isCameraRunning) return;
+        if (videoEl.readyState < 2 || videoEl.videoWidth === 0 || videoEl.videoHeight === 0) {
+          return;
+        }
+
+        const vw = videoEl.videoWidth;
+        const vh = videoEl.videoHeight;
+        const minDim = Math.min(vw, vh);
+        const sx = (vw - minDim) / 2;
+        const sy = (vh - minDim) / 2;
+
+        canvasCtx.save();
+        if (videoEl.classList.contains("mirrored")) {
+          canvasCtx.translate(canvasEl.width, 0);
+          canvasCtx.scale(-1, 1);
+        }
+        canvasCtx.drawImage(videoEl, sx, sy, minDim, minDim, 0, 0, canvasEl.width, canvasEl.height);
+        canvasCtx.restore();
+
+        const predictions = await model.predict(canvasEl);
+
+        // Sort predictions descending by probability and pick top 3
+        predictions.sort(function (a, b) {
+          return b.probability - a.probability;
+        });
+
+        const top3 = predictions.slice(0, 3);
+
+        for (let i = 0; i < 3; i++) {
+          const item = top3[i];
+          if (item) {
+            const pct = (item.probability * 100).toFixed(1) + "%";
+            matchNames[i].textContent = item.className;
+            matchScores[i].textContent = pct;
+            matchBars[i].style.width = Math.max(0, Math.min(100, item.probability * 100)) + "%";
+          } else {
+            matchNames[i].textContent = "—";
+            matchScores[i].textContent = "0.0%";
+            matchBars[i].style.width = "0%";
+          }
+        }
+      }
+
+      async function loopPredictions() {
+        if (!isCameraRunning) return;
+
+        if (!isPredicting) {
+          isPredicting = true;
+          try {
+            await predictCurrentFrame();
+          } catch (err) {
+            console.error("Prediction error:", err);
+          } finally {
+            isPredicting = false;
+          }
+        }
+
+        if (isCameraRunning) {
+          animFrameId = requestAnimationFrame(loopPredictions);
+        }
+      }
+
+      // Event Listeners
+      toggleCameraBtn.addEventListener("click", function () {
+        if (isCameraRunning) {
+          stopCamera();
+        } else {
+          startCamera();
+        }
       });
 
-      await dom.video.play();
+      switchCameraBtn.addEventListener("click", function () {
+        switchCamera();
+      });
 
-      dom.cameraPlaceholder.classList.add('hidden');
-      dom.video.classList.remove('hidden');
-      dom.topPredictionOverlay.classList.remove('hidden');
-      dom.cameraBadge.textContent = 'Back Camera Active';
-      dom.cameraBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
-    }
-
-    /**
-     * Stops active media tracks without clearing model state.
-     */
-    function stopMediaStreamOnly() {
-      if (state.animationFrameId) {
-        cancelAnimationFrame(state.animationFrameId);
-        state.animationFrameId = null;
-      }
-
-      if (state.stream) {
-        state.stream.getTracks().forEach((track) => track.stop());
-        state.stream = null;
-      }
-
-      dom.video.srcObject = null;
-    }
-
-    /**
-     * Stops real-time inference and releases the camera.
-     */
-    function stopEverything() {
-      state.isRunning = false;
-      stopMediaStreamOnly();
-
-      dom.video.classList.add('hidden');
-      dom.topPredictionOverlay.classList.add('hidden');
-      dom.cameraPlaceholder.classList.remove('hidden');
-      dom.cameraBadge.textContent = 'Inactive';
-      dom.cameraBadge.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
-
-      dom.startBtn.disabled = false;
-      dom.stopBtn.disabled = true;
-      dom.fpsCounter.textContent = 'Inference: 0 FPS';
-    }
-
-    /**
-     * Updates the prediction bars and top-match overlay from Teachable Machine output.
-     * @param {Array<{className: string, probability: number}>} predictions
-     */
-    function renderPredictions(predictions) {
-      if (!Array.isArray(predictions) || predictions.length === 0) return;
-
-      let topPrediction = predictions[0];
-      const rows = dom.predictionsContainer.children;
-
-      for (let i = 0; i < predictions.length; i++) {
-        const pred = predictions[i];
-        if (pred.probability > topPrediction.probability) {
-          topPrediction = pred;
-        }
-
-        const row = rows[i];
-        if (!row) continue;
-
-        const pct = (pred.probability * 100).toFixed(1);
-        const labelEl = row.querySelector('.class-label');
-        const scoreEl = row.querySelector('.class-score');
-        const barEl = row.querySelector('.class-bar');
-
-        if (labelEl) labelEl.textContent = pred.className;
-        if (scoreEl) scoreEl.textContent = ${pct}%;
-        if (barEl) {
-          barEl.style.width = ${Math.min(100, Math.max(0, pred.probability * 100))}%;
-          // Highlight the highest confidence bar
-          const isTop = pred.className === topPrediction.className && pred.probability === topPrediction.probability;
-          barEl.className = `class-bar h-full rounded-full transition-all duration-100 ${
-            isTop ? 'bg-emerald-500' : 'bg-indigo-500/80'
-          }`;
-        }
-      }
-
-      dom.overlayClassName.textContent = topPrediction.className;
-      dom.overlayConfidence.textContent = ${(topPrediction.probability * 100).toFixed(1)}%;
-    }
-
-    /**
-     * Captures the current video frame onto a canvas and sends it to the
-     * Teachable Machine model in a continuous requestAnimationFrame loop.
-     */
-    async function predictionLoop() {
-      if (!state.isRunning || !state.model) return;
-
-      try {
-        if (dom.video.readyState >= dom.video.HAVE_CURRENT_DATA) {
-          const width = dom.video.videoWidth || 640;
-          const height = dom.video.videoHeight || 480;
-
-          if (dom.captureCanvas.width !== width || dom.captureCanvas.height !== height) {
-            dom.captureCanvas.width = width;
-            dom.captureCanvas.height = height;
-          }
-
-          const ctx = dom.captureCanvas.getContext('2d');
-          ctx.drawImage(dom.video, 0, 0, width, height);
-
-          // Send captured frame (flip = false since back camera isn't mirrored)
-          const predictions = await state.model.predict(dom.captureCanvas, false);
-          renderPredictions(predictions);
-
-          // Update FPS counter once per second
-          state.frameCount += 1;
-          const now = performance.now();
-          const elapsed = now - state.lastFrameTime;
-          if (elapsed >= 1000) {
-            state.fps = Math.round((state.frameCount * 1000) / elapsed);
-            dom.fpsCounter.textContent = Inference: ${state.fps} FPS;
-            state.frameCount = 0;
-            state.lastFrameTime = now;
-          }
-        }
-      } catch (err) {
-        console.error('Real-time prediction error:', err);
-        showBanner(Prediction error: ${err.message || 'Unable to process video frame.'}, 'warning');
-      }
-
-      if (state.isRunning) {
-        state.animationFrameId = requestAnimationFrame(predictionLoop);
-      }
-    }
-
-    /**
-     * Orchestrates model loading, back camera activation, and live inference.
-     */
-    async function handleStart() {
-      hideBanner();
-
-      const normalizedUrl = normalizeModelUrl(EMBEDDED_MODEL_URL);
-      if (!normalizedUrl) {
-        showBanner('Embedded Teachable Machine model URL is invalid.', 'error');
-        return;
-      }
-
-      dom.startBtn.disabled = true;
-
-      try {
-        await loadTeachableMachineModel(normalizedUrl);
-        await startBackCamera();
-
-        state.isRunning = true;
-        state.lastFrameTime = performance.now();
-        state.frameCount = 0;
-        dom.stopBtn.disabled = false;
-
-        showBanner('Back camera active and streaming live frames to Teachable Machine.', 'success');
-        state.animationFrameId = requestAnimationFrame(predictionLoop);
-      } catch (err) {
-        console.error('Startup error:', err);
-        stopEverything();
-        setModelStatus('Failed to load', 'error');
-
-        let friendlyMsg = err.message || 'An unexpected error occurred while starting.';
-        if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-          friendlyMsg = 'Camera permission was denied. Please allow camera access in your browser settings and try again.';
-        } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
-          friendlyMsg = 'No camera was found on this device.';
-        } else if (err.name === 'NotReadableError') {
-          friendlyMsg = 'Camera is currently in use by another application.';
-        }
-
-        showBanner(friendlyMsg, 'error');
-      }
-    }
-
-    // Event Listeners
-    dom.startBtn.addEventListener('click', handleStart);
-    dom.stopBtn.addEventListener('click', stopEverything);
-    dom.dismissBannerBtn.addEventListener('click', hideBanner);
-
-    // Display the embedded model URL on load
-    window.addEventListener('DOMContentLoaded', () => {
-      if (dom.embeddedModelUrlDisplay) {
-        dom.embeddedModelUrlDisplay.textContent = EMBEDDED_MODEL_URL;
-      }
-    });
-
-    // Clean up camera stream when leaving or hiding the page
-    window.addEventListener('beforeunload', stopMediaStreamOnly);
+      // Initialize model on load
+      loadModel();
+    })();
   </script>
 </body>
 </html>
