@@ -68,20 +68,16 @@
     <!-- Model Configuration Card -->
     <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-4 sm:p-6 mb-6">
       <div class="flex flex-col gap-4">
-        <div>
-          <label for="model-url-input" class="block text-sm font-semibold mb-1.5">
-            Teachable Machine Model URL
-          </label>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
-            Paste a shareable Teachable Machine image model URL (e.g., <code class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">https://teachablemachine.withgoogle.com/models/XXXX/</code>).
-          </p>
-          <div class="flex flex-col sm:flex-row gap-3">
-            <input
-              type="url"
-              id="model-url-input"
-              placeholder="https://teachablemachine.withgoogle.com/models/..."
-              class="w-full flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
-            />
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-semibold">
+              Connected Teachable Machine Model
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-all">
+              Embedded endpoint: <code id="embedded-model-url-display" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400">https://teachablemachine.withgoogle.com/models/cmGUB0A-6/</code>
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
             <button
               type="button"
               id="start-btn"
@@ -183,6 +179,11 @@
 
   <script>
     /**
+     * Embedded Teachable Machine Model URL
+     */
+    const EMBEDDED_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/cmGUB0A-6/';
+
+    /**
      * Application State & DOM References
      */
     const state = {
@@ -198,7 +199,7 @@
     };
 
     const dom = {
-      modelUrlInput: document.getElementById('model-url-input'),
+      embeddedModelUrlDisplay: document.getElementById('embedded-model-url-display'),
       startBtn: document.getElementById('start-btn'),
       stopBtn: document.getElementById('stop-btn'),
       statusBanner: document.getElementById('status-banner'),
@@ -230,7 +231,7 @@
         error: 'bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
       };
 
-      dom.statusBanner.className = `mb-6 p-4 rounded-2xl border text-sm font-medium transition-all ${styles[type] || styles.info}`;
+      dom.statusBanner.className = mb-6 p-4 rounded-2xl border text-sm font-medium transition-all ${styles[type] || styles.info};
       dom.statusMessage.textContent = message;
       dom.statusBanner.classList.remove('hidden');
     }
@@ -257,7 +258,7 @@
         if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
           return null;
         }
-        return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+        return trimmed.endsWith('/') ? trimmed : ${trimmed}/;
       } catch (err) {
         return null;
       }
@@ -275,12 +276,12 @@
         ready: 'bg-emerald-500',
         error: 'bg-rose-500'
       };
-      dom.modelStatusDot.className = `inline-block w-2 h-2 rounded-full ${dotColors[status] || dotColors.idle}`;
+      dom.modelStatusDot.className = inline-block w-2 h-2 rounded-full ${dotColors[status] || dotColors.idle};
       dom.modelStatusText.innerHTML = '';
       dom.modelStatusText.appendChild(dom.modelStatusDot);
 
       const textSpan = document.createElement('span');
-      textSpan.textContent = `Model: ${label}`;
+      textSpan.textContent = Model: ${label};
       dom.modelStatusText.appendChild(textSpan);
     }
 
@@ -300,8 +301,8 @@
       }
 
       setModelStatus('Loading model & metadata...', 'loading');
-      const modelURL = `${normalizedUrl}model.json`;
-      const metadataURL = `${normalizedUrl}metadata.json`;
+      const modelURL = ${normalizedUrl}model.json;
+      const metadataURL = ${normalizedUrl}metadata.json;
 
       const loadedModel = await tmImage.load(modelURL, metadataURL);
       state.model = loadedModel;
@@ -309,7 +310,7 @@
       state.loadedModelUrl = normalizedUrl;
 
       buildPredictionRows(state.maxPredictions);
-      setModelStatus(`Ready (${state.maxPredictions} classes)`, 'ready');
+      setModelStatus(Ready (${state.maxPredictions} classes), 'ready');
     }
 
     /**
@@ -329,7 +330,7 @@
 
         const labelEl = document.createElement('span');
         labelEl.className = 'class-label truncate font-semibold';
-        labelEl.textContent = `Class ${i + 1}`;
+        labelEl.textContent = Class ${i + 1};
 
         const scoreEl = document.createElement('span');
         scoreEl.className = 'class-score font-mono text-xs sm:text-sm text-slate-600 dark:text-slate-400 shrink-0';
@@ -447,7 +448,6 @@
 
       dom.startBtn.disabled = false;
       dom.stopBtn.disabled = true;
-      dom.modelUrlInput.disabled = false;
       dom.fpsCounter.textContent = 'Inference: 0 FPS';
     }
 
@@ -476,9 +476,9 @@
         const barEl = row.querySelector('.class-bar');
 
         if (labelEl) labelEl.textContent = pred.className;
-        if (scoreEl) scoreEl.textContent = `${pct}%`;
+        if (scoreEl) scoreEl.textContent = ${pct}%;
         if (barEl) {
-          barEl.style.width = `${Math.min(100, Math.max(0, pred.probability * 100))}%`;
+          barEl.style.width = ${Math.min(100, Math.max(0, pred.probability * 100))}%;
           // Highlight the highest confidence bar
           const isTop = pred.className === topPrediction.className && pred.probability === topPrediction.probability;
           barEl.className = `class-bar h-full rounded-full transition-all duration-100 ${
@@ -488,7 +488,7 @@
       }
 
       dom.overlayClassName.textContent = topPrediction.className;
-      dom.overlayConfidence.textContent = `${(topPrediction.probability * 100).toFixed(1)}%`;
+      dom.overlayConfidence.textContent = ${(topPrediction.probability * 100).toFixed(1)}%;
     }
 
     /**
@@ -521,14 +521,14 @@
           const elapsed = now - state.lastFrameTime;
           if (elapsed >= 1000) {
             state.fps = Math.round((state.frameCount * 1000) / elapsed);
-            dom.fpsCounter.textContent = `Inference: ${state.fps} FPS`;
+            dom.fpsCounter.textContent = Inference: ${state.fps} FPS;
             state.frameCount = 0;
             state.lastFrameTime = now;
           }
         }
       } catch (err) {
         console.error('Real-time prediction error:', err);
-        showBanner(`Prediction error: ${err.message || 'Unable to process video frame.'}`, 'warning');
+        showBanner(Prediction error: ${err.message || 'Unable to process video frame.'}, 'warning');
       }
 
       if (state.isRunning) {
@@ -542,24 +542,15 @@
     async function handleStart() {
       hideBanner();
 
-      const normalizedUrl = normalizeModelUrl(dom.modelUrlInput.value);
+      const normalizedUrl = normalizeModelUrl(EMBEDDED_MODEL_URL);
       if (!normalizedUrl) {
-        showBanner('Please enter a valid Teachable Machine model URL starting with https:// or http://.', 'error');
-        dom.modelUrlInput.focus();
+        showBanner('Embedded Teachable Machine model URL is invalid.', 'error');
         return;
       }
 
       dom.startBtn.disabled = true;
-      dom.modelUrlInput.disabled = true;
 
       try {
-        // Persist URL in localStorage for convenience
-        try {
-          localStorage.setItem('tm_model_url', normalizedUrl);
-        } catch (storageErr) {
-          // Ignore storage quota or privacy restrictions
-        }
-
         await loadTeachableMachineModel(normalizedUrl);
         await startBackCamera();
 
@@ -593,23 +584,10 @@
     dom.stopBtn.addEventListener('click', stopEverything);
     dom.dismissBannerBtn.addEventListener('click', hideBanner);
 
-    // Allow pressing Enter in the URL field to start
-    dom.modelUrlInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !dom.startBtn.disabled) {
-        event.preventDefault();
-        handleStart();
-      }
-    });
-
-    // Restore previously entered model URL if available
+    // Display the embedded model URL on load
     window.addEventListener('DOMContentLoaded', () => {
-      try {
-        const savedUrl = localStorage.getItem('tm_model_url');
-        if (savedUrl) {
-          dom.modelUrlInput.value = savedUrl;
-        }
-      } catch (err) {
-        // Ignore storage errors
+      if (dom.embeddedModelUrlDisplay) {
+        dom.embeddedModelUrlDisplay.textContent = EMBEDDED_MODEL_URL;
       }
     });
 
